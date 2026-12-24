@@ -82,7 +82,6 @@
                 return;
             }
             
-            event.preventDefault();
           
         });
     });

@@ -180,6 +180,12 @@
         </div>
     </main>
    
+
+    <?php if (!empty($erreur)): ?>
+    <div class="alert alert-danger">
+        <?= nl2br(htmlspecialchars($erreur, ENT_QUOTES, 'UTF-8')) ?>
+    </div>
+<?php endif; ?>
     <script src="assets/js/accueil.js" defer></script>
     <script src="assets/js/auth.js" defer></script>
 </body>

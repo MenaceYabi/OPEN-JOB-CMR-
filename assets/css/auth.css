@@ -1,0 +1,276 @@
+/* ==========================================================================
+   OPEN JOB CMR — Styles du module d'authentification (frontend)
+   Palette : #FFFFFF, #F3F6FA, #1687E8, #32B9B0, #172B45
+   ========================================================================== */
+
+:root {
+    --oj-white: #FFFFFF;
+    --oj-surface: #F9FBFD;
+    --oj-gray-light: #F3F6FA;
+    --oj-border: #DCE5F0;
+    --oj-border-strong: #C2D0E0;
+    --oj-blue: #1687E8;
+    --oj-blue-hover: #0E6CC0;
+    --oj-blue-soft: rgba(22, 135, 232, 0.10);
+    --oj-teal: #32B9B0;
+    --oj-teal-dark: #117871;
+    --oj-teal-soft: rgba(50, 185, 176, 0.14);
+    --oj-ink: #172B45;
+    --oj-ink-secondary: #435770;
+    --oj-ink-muted: #647891;
+    --oj-radius-sm: 10px;
+    --oj-radius-md: 16px;
+    --oj-radius-lg: 22px;
+    --oj-shadow-card: 0 2px 6px rgba(23, 43, 69, 0.04), 0 16px 36px -12px rgba(23, 43, 69, 0.09);
+    --oj-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.oj-auth-main {
+    min-height: calc(100vh - 78px);
+    padding: 56px 0 80px;
+    background:
+        radial-gradient(860px 420px at 90% 6%, rgba(50, 185, 176, 0.11), transparent 64%),
+        radial-gradient(760px 380px at 12% 0%, rgba(22, 135, 232, 0.08), transparent 62%),
+        var(--oj-gray-light);
+    display: flex;
+    align-items: center;
+}
+
+.oj-auth-shell {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+}
+
+.oj-auth-shell--wide {
+    max-width: 960px;
+}
+
+.oj-auth-card {
+    background-color: var(--oj-white);
+    border: 1px solid var(--oj-border);
+    border-top: 4px solid var(--oj-blue);
+    border-radius: var(--oj-radius-lg);
+    padding: 38px 36px;
+    box-shadow: var(--oj-shadow-card);
+}
+
+.oj-auth-card--teal {
+    border-top-color: var(--oj-teal);
+}
+
+.oj-auth-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    background-color: var(--oj-blue-soft);
+    color: var(--oj-blue);
+    margin-bottom: 14px;
+}
+
+.oj-auth-badge--teal {
+    background-color: var(--oj-teal-soft);
+    color: var(--oj-teal-dark);
+}
+
+.oj-auth-title {
+    margin: 0 0 8px;
+    font-size: clamp(1.6rem, 2.8vw, 2.05rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--oj-ink);
+}
+
+.oj-auth-subtitle {
+    margin: 0 0 28px;
+    font-size: 0.98rem;
+    color: var(--oj-ink-secondary);
+}
+
+.oj-auth-section-label {
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--oj-ink);
+    padding-bottom: 8px;
+    margin: 26px 0 16px;
+    border-bottom: 1px solid var(--oj-border);
+}
+
+.oj-auth-section-label:first-of-type {
+    margin-top: 0;
+}
+
+.form-label {
+    font-size: 0.92rem;
+    font-weight: 650;
+    color: var(--oj-ink);
+    margin-bottom: 6px;
+}
+
+.form-control,
+.form-select {
+    padding: 11px 14px;
+    font-size: 0.96rem;
+    color: var(--oj-ink);
+    background-color: var(--oj-surface);
+    border: 1px solid var(--oj-border);
+    border-radius: var(--oj-radius-sm);
+    transition: border-color 0.2s var(--oj-ease), box-shadow 0.2s var(--oj-ease), background-color 0.2s var(--oj-ease);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--oj-white);
+    border-color: var(--oj-blue);
+    box-shadow: 0 0 0 3px var(--oj-blue-soft);
+}
+
+.oj-password-wrap {
+    position: relative;
+}
+
+.oj-password-wrap .form-control {
+    padding-right: 46px;
+}
+
+.oj-toggle-password {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--oj-ink-muted);
+    padding: 4px 8px;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+.oj-toggle-password:hover {
+    color: var(--oj-blue);
+    background-color: var(--oj-blue-soft);
+}
+
+.oj-btn-primary {
+    background-color: var(--oj-blue);
+    border-color: var(--oj-blue);
+    color: var(--oj-white);
+    font-weight: 700;
+    padding: 12px 20px;
+    border-radius: var(--oj-radius-sm);
+}
+
+.oj-btn-primary:hover,
+.oj-btn-primary:focus {
+    background-color: var(--oj-blue-hover);
+    border-color: var(--oj-blue-hover);
+    color: var(--oj-white);
+}
+
+.oj-btn-teal {
+    background-color: var(--oj-teal);
+    border-color: var(--oj-teal);
+    color: var(--oj-white);
+    font-weight: 700;
+    padding: 12px 20px;
+    border-radius: var(--oj-radius-sm);
+}
+
+.oj-btn-teal:hover,
+.oj-btn-teal:focus {
+    background-color: var(--oj-teal-dark);
+    border-color: var(--oj-teal-dark);
+    color: var(--oj-white);
+}
+
+/* Choix du type d'inscription */
+.oj-role-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 28px;
+}
+
+.oj-role-card {
+    background-color: var(--oj-white);
+    border: 1px solid var(--oj-border);
+    border-radius: var(--oj-radius-lg);
+    padding: 36px 32px;
+    box-shadow: var(--oj-shadow-card);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s var(--oj-ease), box-shadow 0.25s var(--oj-ease), border-color 0.25s var(--oj-ease);
+}
+
+.oj-role-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 40px -14px rgba(23, 43, 69, 0.14);
+    border-color: var(--oj-border-strong);
+}
+
+.oj-role-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: var(--oj-radius-sm);
+    display: grid;
+    place-items: center;
+    font-size: 1.45rem;
+    margin-bottom: 20px;
+    background-color: var(--oj-blue-soft);
+    color: var(--oj-blue);
+}
+
+.oj-role-icon--teal {
+    background-color: var(--oj-teal-soft);
+    color: var(--oj-teal-dark);
+}
+
+.oj-role-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--oj-ink-secondary);
+}
+
+.oj-role-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.oj-role-list i {
+    color: var(--oj-teal-dark);
+}
+
+.oj-auth-footer-link {
+    color: var(--oj-blue);
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.oj-auth-footer-link:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .oj-auth-main {
+        padding: 36px 0 56px;
+    }
+
+    .oj-auth-card,
+    .oj-role-card {
+        padding: 26px 20px;
+    }
+
+    .oj-role-grid {
+        grid-template-columns: 1fr;
+    }
+}

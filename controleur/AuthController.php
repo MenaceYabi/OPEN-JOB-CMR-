@@ -1,7 +1,8 @@
-
 <?php
 
-
+// ======================================================
+// AFFICHAGE DES VUES
+// ======================================================
 
 function afficherConnexion(): void
 {
@@ -25,7 +26,7 @@ function afficherInscriptionRecruteur(): void
 
 
 // ======================================================
-// VERIFICATION DE L'ADRESSE EMAIL
+// VERIFICATION EMAIL
 // ======================================================
 
 function emailExiste(PDO $pdo, string $email): bool
@@ -41,25 +42,20 @@ function emailExiste(PDO $pdo, string $email): bool
 
 
 // ======================================================
-// VALIDATION DES DONNEES D'INSCRIPTION
+// VALIDATION GENERALE
 // ======================================================
 
-function validerDonneesInscription(
-    array $donnees,
-    string $role
-): array {
-
-    // Vérification du rôle
+function validerDonneesInscription(array $donnees, string $role): array
+{
     if (!in_array($role, ['CANDIDAT', 'RECRUTEUR'], true)) {
         throw new InvalidArgumentException("Type de compte invalide.");
     }
 
+    $erreurs = [];
+
     $email = strtolower(trim($donnees['email'] ?? ''));
     $motDePasse = $donnees['mot_de_passe'] ?? '';
     $confirmation = $donnees['confirmation_mot_de_passe'] ?? '';
-
-    // Vérification des données communes
-    $erreurs = [];
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $erreurs[] = "Adresse e-mail invalide.";
@@ -73,34 +69,34 @@ function validerDonneesInscription(
         $erreurs[] = "Les mots de passe ne correspondent pas.";
     }
 
-    // Vérification des données propres au rôle
-    switch ($role) {
+    $champsObligatoires = [
+        'CANDIDAT' => [
+            'nom',
+            'prenom',
+            'telephone',
+            'ville',
+            'titre_professionnel',
+            'domaine',
+            'niveau_etude',
+            'biographie'
+        ],
 
-        case 'CANDIDAT':
+        'RECRUTEUR' => [
+            'nom_entreprise',
+            'secteur_activite',
+            'telephone',
+            'ville',
+            'numero_contribuable'
+        ]
+    ];
 
-            foreach (['nom', 'prenom', 'telephone', 'ville'] as $champ) {
-                if (trim($donnees[$champ] ?? '') === '') {
-                    $erreurs[] = "Le champ $champ est obligatoire.";
-                }
-            }
-
-            break;
-
-        case 'RECRUTEUR':
-
-            foreach (
-                ['nom_entreprise', 'secteur_activite', 'telephone', 'ville', 'numero_contribuable']
-                as $champ
-            ) {
-                if (trim($donnees[$champ] ?? '') === '') {
-                    $erreurs[] = "Le champ $champ est obligatoire.";
-                }
-            }
-
-            break;
+    foreach ($champsObligatoires[$role] as $champ) {
+        if (trim($donnees[$champ] ?? '') === '') {
+            $erreurs[] = "Le champ $champ est obligatoire.";
+        }
     }
 
-    if (!empty($erreurs)) {
+    if ($erreurs) {
         throw new InvalidArgumentException(implode("\n", $erreurs));
     }
 
@@ -111,45 +107,140 @@ function validerDonneesInscription(
 }
 
 
+// ======================================================
+// ENREGISTREMENT SECURISE DES FICHIERS
+// ======================================================
+
+function enregistrerFichier(
+    array $fichier,
+    string $type
+): string {
+
+    if (!isset($fichier['error']) || $fichier['error'] !== UPLOAD_ERR_OK) {
+        throw new RuntimeException("Erreur lors de l'envoi du fichier : $type.");
+    }
+
+    $extensions = [
+        'cv' => ['pdf', 'doc', 'docx'],
+        'photo' => ['jpg', 'jpeg', 'png', 'webp']
+    ];
+
+    $taillesMax = [
+        'cv' => 5 * 1024 * 1024,
+        'photo' => 2 * 1024 * 1024
+    ];
+
+    $extension = strtolower(
+        pathinfo($fichier['name'], PATHINFO_EXTENSION)
+    );
+
+    if (!in_array($extension, $extensions[$type], true)) {
+        throw new RuntimeException("Format de fichier non autorisé : $type.");
+    }
+
+    if ($fichier['size'] > $taillesMax[$type]) {
+        throw new RuntimeException("Le fichier $type dépasse la taille autorisée.");
+    }
+
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($fichier['tmp_name']);
+
+    $mimeAutorises = [
+        'cv' => [
+            'application/pdf',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/zip',
+            'application/octet-stream'
+        ],
+        'photo' => [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ]
+    ];
+
+    if (!in_array($mime, $mimeAutorises[$type], true)) {
+        throw new RuntimeException("Le contenu du fichier $type est invalide.");
+    }
+
+    $dossier = __DIR__ . '/../assets/uploads/' . $type . '/';
+
+    if (!is_dir($dossier) && !mkdir($dossier, 0755, true)) {
+        throw new RuntimeException("Impossible de créer le dossier de stockage.");
+    }
+
+    $nomFichier = bin2hex(random_bytes(16)) . '.' . $extension;
+
+    if (!move_uploaded_file(
+        $fichier['tmp_name'],
+        $dossier . $nomFichier
+    )) {
+        throw new RuntimeException("Impossible d'enregistrer le fichier $type.");
+    }
+
+    return 'assets/uploads/' . $type . '/' . $nomFichier;
+}
+
+
+// ======================================================
+// INSCRIPTION UTILISATEUR
+// ======================================================
 
 function inscrireUtilisateur(
     PDO $pdo,
     array $donnees,
-    string $role
+    string $role,
+    array $fichiers = []
 ): void {
 
-    // Validation centralisée
     $donneesValidees = validerDonneesInscription($donnees, $role);
 
     $email = $donneesValidees['email'];
     $motDePasse = $donneesValidees['mot_de_passe'];
 
-    // Vérification de l'unicité de l'adresse e-mail
     if (emailExiste($pdo, $email)) {
-        throw new RuntimeException(
-            "Cette adresse e-mail est déjà utilisée."
-        );
+        throw new RuntimeException("Cette adresse e-mail est déjà utilisée.");
     }
 
-    // Sécurisation du mot de passe
-    $motDePasseHash = password_hash(
-        $motDePasse,
-        PASSWORD_DEFAULT
-    );
+    $motDePasseHash = password_hash($motDePasse, PASSWORD_DEFAULT);
+
+    $fichiersEnregistres = [];
 
     try {
 
+        // Gestion des documents du candidat
+        if ($role === 'CANDIDAT') {
+
+            foreach (['cv', 'photo_profil'] as $champ) {
+                if (
+                    !isset($fichiers[$champ]) ||
+                    $fichiers[$champ]['error'] !== UPLOAD_ERR_OK
+                ) {
+                    throw new RuntimeException(
+                        "Veuillez fournir votre " .
+                        ($champ === 'cv' ? 'CV.' : 'photo de profil.')
+                    );
+                }
+            }
+
+            $cvPath = enregistrerFichier($fichiers['cv'], 'cv');
+            $fichiersEnregistres[] = $cvPath;
+
+            $photoPath = enregistrerFichier($fichiers['photo_profil'], 'photo');
+            $fichiersEnregistres[] = $photoPath;
+        }
+
         $pdo->beginTransaction();
 
-        // Création du compte principal
-        $requeteUtilisateur = $pdo->prepare(
+        // Création du compte
+        $requete = $pdo->prepare(
             "INSERT INTO utilisateurs
                 (email, mot_de_passe, role, statut)
              VALUES
                 (:email, :mot_de_passe, :role, 'ACTIF')"
         );
 
-        $requeteUtilisateur->execute([
+        $requete->execute([
             'email' => $email,
             'mot_de_passe' => $motDePasseHash,
             'role' => $role
@@ -157,12 +248,12 @@ function inscrireUtilisateur(
 
         $utilisateurId = (int) $pdo->lastInsertId();
 
-        // Création du profil selon le rôle
+        // Création du profil
         switch ($role) {
 
             case 'CANDIDAT':
 
-                $requeteProfil = $pdo->prepare(
+                $requete = $pdo->prepare(
                     "INSERT INTO candidats (
                         utilisateur_id,
                         nom,
@@ -173,6 +264,8 @@ function inscrireUtilisateur(
                         domaine,
                         niveau_etude,
                         biographie,
+                        cv_path,
+                        photo_path,
                         linkedin_url,
                         portfolio_url
                     ) VALUES (
@@ -185,27 +278,27 @@ function inscrireUtilisateur(
                         :domaine,
                         :niveau_etude,
                         :biographie,
+                        :cv_path,
+                        :photo_path,
                         :linkedin_url,
                         :portfolio_url
                     )"
                 );
 
-                $requeteProfil->execute([
+                $requete->execute([
                     'utilisateur_id' => $utilisateurId,
-                    'nom' => trim($donnees['nom'] ?? ''),
-                    'prenom' => trim($donnees['prenom'] ?? ''),
-                    'telephone' => trim($donnees['telephone'] ?? ''),
-                    'ville' => trim($donnees['ville'] ?? ''),
-                    'titre_professionnel' => trim($donnees['titre_professionnel'] ?? ''),
-                    'domaine' => trim($donnees['domaine'] ?? ''),
-                    'niveau_etude' => trim($donnees['niveau_etude'] ?? ''),
-                    'biographie' => trim($donnees['biographie'] ?? ''),
-                    'linkedin_url' => trim(
-                        $donnees['linkedin_url'] ?? $donnees['linkedin'] ?? ''
-                    ) ?: null,
-                    'portfolio_url' => trim(
-                        $donnees['portfolio_url'] ?? $donnees['portfolio'] ?? ''
-                    ) ?: null
+                    'nom' => trim($donnees['nom']),
+                    'prenom' => trim($donnees['prenom']),
+                    'telephone' => trim($donnees['telephone']),
+                    'ville' => trim($donnees['ville']),
+                    'titre_professionnel' => trim($donnees['titre_professionnel']),
+                    'domaine' => trim($donnees['domaine']),
+                    'niveau_etude' => trim($donnees['niveau_etude']),
+                    'biographie' => trim($donnees['biographie']),
+                    'cv_path' => $cvPath,
+                    'photo_path' => $photoPath,
+                    'linkedin_url' => trim($donnees['linkedin'] ?? '') ?: null,
+                    'portfolio_url' => trim($donnees['portfolio'] ?? '') ?: null
                 ]);
 
                 break;
@@ -213,7 +306,7 @@ function inscrireUtilisateur(
 
             case 'RECRUTEUR':
 
-                $requeteProfil = $pdo->prepare(
+                $requete = $pdo->prepare(
                     "INSERT INTO recruteurs (
                         utilisateur_id,
                         nom_entreprise,
@@ -239,32 +332,29 @@ function inscrireUtilisateur(
                     )"
                 );
 
-                $requeteProfil->execute([
+                $requete->execute([
                     'utilisateur_id' => $utilisateurId,
-                    'nom_entreprise' => trim($donnees['nom_entreprise'] ?? ''),
-                    'secteur_activite' => trim($donnees['secteur_activite'] ?? ''),
+                    'nom_entreprise' => trim($donnees['nom_entreprise']),
+                    'secteur_activite' => trim($donnees['secteur_activite']),
                     'description' => trim($donnees['description'] ?? ''),
-                    'telephone' => trim($donnees['telephone'] ?? ''),
-                    'ville' => trim($donnees['ville'] ?? ''),
+                    'telephone' => trim($donnees['telephone']),
+                    'ville' => trim($donnees['ville']),
                     'adresse' => trim($donnees['adresse'] ?? ''),
                     'site_web' => trim($donnees['site_web'] ?? '') ?: null,
-                    'numero_contribuable' => trim($donnees['numero_contribuable'] ?? '')
+                    'numero_contribuable' => trim($donnees['numero_contribuable'])
                 ]);
 
                 break;
         }
 
-        // Validation de la transaction
         $pdo->commit();
 
-        // Ouverture de la session
         session_regenerate_id(true);
 
         $_SESSION['utilisateur_id'] = $utilisateurId;
         $_SESSION['email'] = $email;
         $_SESSION['role'] = $role;
 
-        // Redirection
         afficherDashboard();
 
     } catch (Throwable $e) {
@@ -273,13 +363,22 @@ function inscrireUtilisateur(
             $pdo->rollBack();
         }
 
+        // Suppression des fichiers si l'inscription échoue
+        foreach ($fichiersEnregistres as $chemin) {
+            $cheminComplet = __DIR__ . '/../' . $chemin;
+
+            if (is_file($cheminComplet)) {
+                unlink($cheminComplet);
+            }
+        }
+
         throw $e;
     }
 }
 
 
 // ======================================================
-// CONNEXION D'UN UTILISATEUR
+// CONNEXION
 // ======================================================
 
 function connecterUtilisateur(
@@ -290,7 +389,6 @@ function connecterUtilisateur(
 
     $email = strtolower(trim($email));
 
-    // Recherche du compte
     $requete = $pdo->prepare(
         "SELECT id, email, mot_de_passe, role, statut
          FROM utilisateurs
@@ -300,9 +398,8 @@ function connecterUtilisateur(
 
     $requete->execute(['email' => $email]);
 
-    $utilisateur = $requete->fetch(PDO::FETCH_ASSOC);
+    $utilisateur = $requete->fetch();
 
-    // Vérification des identifiants
     if (
         !$utilisateur ||
         !password_verify($motDePasse, $utilisateur['mot_de_passe'])
@@ -312,14 +409,10 @@ function connecterUtilisateur(
         );
     }
 
-    // Vérification du statut du compte
     if ($utilisateur['statut'] !== 'ACTIF') {
-        throw new RuntimeException(
-            "Votre compte est inactif ou suspendu."
-        );
+        throw new RuntimeException("Votre compte est inactif ou suspendu.");
     }
 
-    // Vérification du rôle
     if (!in_array(
         $utilisateur['role'],
         ['CANDIDAT', 'RECRUTEUR', 'ADMIN'],
@@ -328,7 +421,6 @@ function connecterUtilisateur(
         throw new RuntimeException("Rôle utilisateur non reconnu.");
     }
 
-    // Création de la session
     session_regenerate_id(true);
 
     $_SESSION['utilisateur_id'] = (int) $utilisateur['id'];
@@ -340,59 +432,47 @@ function connecterUtilisateur(
 
 
 // ======================================================
-// REDIRECTION VERS LE DASHBOARD
+// REDIRECTION DASHBOARD
 // ======================================================
 
 function afficherDashboard(): void
 {
-    if (
-        !isset($_SESSION['utilisateur_id']) ||
-        !isset($_SESSION['role'])
-    ) {
+    if (empty($_SESSION['utilisateur_id']) || empty($_SESSION['role'])) {
         header('Location: index.php?page=connexion');
         exit;
     }
 
-    switch ($_SESSION['role']) {
+    $destinations = [
+        'CANDIDAT' => 'dashboard_candidat',
+        'RECRUTEUR' => 'dashboard_recruteur',
+        'ADMIN' => 'dashboard_admin'
+    ];
 
-        case 'CANDIDAT':
-            header('Location: index.php?page=dashboard_candidat');
-            break;
+    if (!isset($destinations[$_SESSION['role']])) {
+        session_unset();
+        session_destroy();
 
-        case 'RECRUTEUR':
-            header('Location: index.php?page=dashboard_recruteur');
-            break;
-
-        case 'ADMIN':
-            header('Location: index.php?page=dashboard_admin');
-            break;
-
-        default:
-            session_unset();
-            session_destroy();
-            header('Location: index.php?page=connexion');
-            break;
+        header('Location: index.php?page=connexion');
+        exit;
     }
 
+    header('Location: index.php?page=' . $destinations[$_SESSION['role']]);
     exit;
 }
 
+
+// ======================================================
+// PROTECTION DES DASHBOARDS
+// ======================================================
+
 function exigerRole(string $roleAutorise): void
 {
-    if (
-        empty($_SESSION['utilisateur_id']) ||
-        empty($_SESSION['role'])
-    ) {
+    if (empty($_SESSION['utilisateur_id']) || empty($_SESSION['role'])) {
         header('Location: index.php?page=connexion');
         exit;
     }
 
     if ($_SESSION['role'] !== $roleAutorise) {
         afficherDashboard();
-        exit;
     }
 }
-
-
-
-?>

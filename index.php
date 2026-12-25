@@ -55,7 +55,7 @@ switch ($page) {
         }
 
         try {
-            inscrireUtilisateur($connexion, $_POST, 'CANDIDAT');
+            inscrireUtilisateur($connexion, $_POST, 'CANDIDAT' , $_FILES);
 
         } catch (Throwable $e) {
 
@@ -76,7 +76,7 @@ switch ($page) {
         }
 
         try {
-            inscrireUtilisateur($connexion, $_POST, 'RECRUTEUR');
+            inscrireUtilisateur($connexion, $_POST, 'RECRUTEUR', $_FILES);
 
         } catch (Throwable $e) {
 
